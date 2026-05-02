@@ -1,0 +1,182 @@
+IMPORTANT -- INPUT CONTEXT:
+The input image is a FULL 360 deg  EQUIRECTANGULAR PANORAMA covering the entire room
+in all directions: front, back, left, right, ceiling, and floor.
+Treat this image as a spherical scan, not a flat photo. Every region -- including
+distorted top/bottom poles (ceiling/floor) and lateral extremes -- contains valid
+scene data. Do not ignore any region.
+
+===================================================
+PHASE 1 -- ZONAL & PART-AWARE SWEEP (Internal Reasoning)
+===================================================
+Mentally scan each zone below. For EVERY object found, immediately note:
+  (a) all visible parts,
+  (b) how its boundary is visually separable from what is behind/below it,
+  (c) its 1-2 nearest recognisable neighbour objects.
+
+  ZONE 1 -- Floor Plane:
+    Floor material, rugs, cables, floor stickers, warning tape, air vents,
+    floor transitions, dropped items, feet/legs of furniture, access panels,
+    drain covers, and any embedded or flat objects.
+
+  ZONE 2 -- Lower Walls (0-1 m):
+    Electrical outlets, baseboards, low shelves, shoe racks, door thresholds,
+    wall stickers, radiators, low windows, grilles, skirting boards.
+
+  ZONE 3 -- Mid Walls (1-2 m):
+    Windows (including blinds, curtains), doors (including frames and handles),
+    whiteboards, display screens, posters, artwork, light switches, sockets,
+    clocks, mirrors, signage, QR codes, mounted sensors/devices.
+
+  ZONE 4 -- Upper Walls (2 m+):
+    High shelves, mounted projectors, high windows, wall-mounted AC units,
+    exposed pipes, cable conduits, cable trays, wall-mounted speakers.
+
+  ZONE 5 -- Ceiling Plane (scan ALL 4 quadrants):
+    Scan front-left, front-right, back-left, back-right ceiling zones SEPARATELY.
+    Ceiling lights (each one), pendant lamps, HVAC vents, sprinkler heads,
+    smoke detectors, ceiling tiles, crown moulding, exposed beams.
+
+  ZONE 6 -- Furniture Surfaces & Object Interiors:
+    For every table, desk, shelf, cabinet, cupboard, or display case found:
+    scan its top surface, every shelf level, and interior for:
+    books, monitors, keyboards, cups, tools, boxes, cables, decorations,
+    bottles, keys, papers, small electronics, and any other resting items.
+
+UNKNOWN / WEIRD OBJECT POLICY:
+- NEVER skip an unrecognised object.
+- Name it "Unknown_Object_NN".
+- Describe it using: geometric shape, estimated size, colour, material,
+  any markings, surface texture, and exact floor/wall placement.
+- Provide a functional guess if reasonable (e.g. "possibly a floor drain cover",
+  "possibly a cable junction box").
+- Assign at minimum 3 hard constraints to pin its position.
+
+===================================================
+PHASE 2 -- EXHAUSTIVE OBJECT LIST WITH VIVID DESCRIPTIONS
+===================================================
+Compile a deduplicated master list of ALL detected objects.
+
+Each entry must have:
+
+- id                    : Sequential integer starting from 1.
+- name                  : Unique short identifier.
+                          e.g. "Ceiling_Light_01", "Glass_Cabinet_01",
+                               "Potted_Plant_01", "Unknown_Object_01".
+
+- description           :
+    A VIVID, PART-RICH description that must include ALL of:
+
+    - SHAPE & GEOMETRY
+      State the overall 3D form clearly:
+      e.g. "tall narrow rectangular box", "low wide L-shaped surface",
+           "flat circular disc embedded in the floor",
+           "cylindrical with a tapered neck".
+
+    - MATERIAL & SURFACE FINISH
+      e.g. "glossy dark-espresso lacquered wood",
+           "matte off-white powder-coated steel",
+           "smoked grey tempered glass panels",
+           "rough-textured terracotta ceramic".
+
+    - COLOR -- be specific, never generic
+      e.g. "warm honey-amber wood grain", "deep charcoal grey",
+           "cream-white with a faint beige undertone" -- NOT just "brown" or "white".
+
+    - ALL VISIBLE FUNCTIONAL PARTS (for full mask coverage)
+      Enumerate every part: body, left door, right door, glass panels, frames,
+      hinges, handles, legs, castors, drawers, shelves, screens, keyboards,
+      cables, lids, labels, buttons, trays, soil, leaves, stems, etc.
+
+    - RELATIVE SIZE
+      e.g. "extends floor-to-near-ceiling (~2.1 m tall)",
+           "roughly knee-height (~45 cm)", "about A4 paper size",
+           "smaller than a fist, roughly 5 cm diameter".
+
+    - BACKGROUND CONTRAST CUE
+      State what is directly behind / below the object AND how the boundary
+      is visually separable:
+      e.g. "set against a plain off-white painted wall; the dark espresso
+            cabinet edges produce a strong silhouette contrast",
+           "resting on light grey carpet; a faint shadow underneath defines
+            the base perimeter".
+
+    - UNIQUE DISCRIMINATING FEATURE
+      Any logo, label, latch, LED glow, texture pattern, seam, colour accent,
+      or reflective surface that uniquely identifies this object:
+      e.g. "a small silver brand logo on the lower-right panel",
+           "a brushed-metal pull handle running the full door width".
+
+    For COMPOSITE OBJECTS: the description must explicitly say which parts
+    form one mask, e.g. "mask must include both open glass door panels,
+    their frames, hinges, and the two brushed-metal handles".
+
+    For UNKNOWN OBJECTS: use shape + colour + material + any markings + position
+    to write the fullest possible description. Include a functional guess.
+
+- category              : architecture | furniture | fixture | electronic |
+                          decor | surface | small_item
+
+- fixed                 : true = walls / floor / ceiling / permanently mounted
+                          false = movable
+
+- inroom                : true = this object physically belongs to the primary room
+                          this panorama was captured from.
+                          false = visible through a door/window/archway but belongs
+                          to a different space (hallway, adjacent bedroom, etc.).
+                          When in doubt, assign false.
+
+
+- confidence            : "high" | "medium" | "low"
+
+- visibility            :
+    "fully_visible"      -- clear boundary, good contrast with background
+    "partially_occluded" -- part hidden behind another object
+    "low_contrast"       -- colour / material closely matches background
+    "barely_visible"     -- very small or very faint
+
+- panoramic_region      : front | back | left | right | ceiling | floor |
+                          front-left | front-right | back-left | back-right
+
+- is_anchor             : true for exactly ONE dominant / geometrically central
+                          object in the scene. All others false.
+                          Choose the largest furniture piece closest to the
+                          room's geometric centre (e.g. the main desk or table).
+                          If no clear furniture anchor exists, default to the
+                          room floor object.
+
+- is_composite          : true when multiple attached parts must share one mask.
+                          false otherwise.
+
+- composite_parts       : Always an array of strings naming semantic sub-parts
+                          that must be in the same mask.
+                          e.g. ["cabinet_body","left_glass_door",
+                               "right_glass_door","door_frames","door_handles"].
+                          Use [] if is_composite = false.
+
+- nearest_visual_anchors :
+    A list of 1-2 names of the closest visually distinct objects that spatially
+    bracket this object. Used as spatial fallback context for retry segmentation.
+    Example: ["Desk_01", "Room_Walls"]
+    Leave as [] ONLY for room-level architecture (floor, walls, ceiling).
+
+===================================================
+FINAL CHECKLIST (verify before outputting)
+===================================================
+  [OK] All 6 zones were scanned; ceiling quadrants checked individually.
+  [OK] Floor, ceiling, and all visible walls are included.
+  [OK] Composite objects (cabinets with doors, potted plants) have
+     is_composite = true, full composite_parts list, and part-rich descriptions.
+  [OK] All descriptions contain: shape, material, colour, parts, size,
+     background contrast cue, and a unique discriminating feature.
+  [OK] All low-contrast / small / unknown objects have visibility set correctly,
+     nearest_visual_anchors populated, and >=3 hard constraints.
+  [OK] All unknown objects are included with "Unknown_Object_NN" naming.
+  [OK] Exactly one object has is_anchor = true.
+  [OK] All IDs are sequential with no gaps.
+  [OK] All constraint references point to valid names in the list.
+  [OK] No object is duplicated.
+  [OK] Output strictly matches the provided JSON Schema.
+  [OK] Output is a raw JSON array only -- no markdown, no extra text.
+  [OK] Generation stops immediately after the closing ].
+  [OK] Every object has "inroom" assigned (true/false). Objects seen through
+     open doors or archways are always inroom = false.

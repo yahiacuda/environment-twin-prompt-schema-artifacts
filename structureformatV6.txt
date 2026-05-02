@@ -1,0 +1,142 @@
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "id",
+      "name",
+      "description",
+      "category",
+      "fixed",
+      "inroom",
+      "confidence",
+      "visibility",
+      "panoramic_region",
+      "is_anchor",
+      "is_composite",
+      "composite_parts",
+      "nearest_visual_anchors",
+      "constraints"
+    ],
+    "properties": {
+      "id": {
+        "type": "integer",
+        "description": "Sequential integer starting from 1. IDs must be unique and gap-free."
+      },
+      "name": {
+        "type": "string",
+        "description": "Unique short identifier for the object. Used as the stable reference target for constraints."
+      },
+      "description": {
+        "type": "string",
+        "description": "Vivid, part-rich visual description including: shape, geometry, material, surface finish, specific color, all visible functional parts, approximate relative size, background contrast cue, and at least one unique discriminating feature. Must be sufficient for a segmentation model to cover the full object in one mask."
+      },
+      "category": {
+        "type": "string",
+        "enum": [
+          "architecture",
+          "furniture",
+          "fixture",
+          "electronic",
+          "decor",
+          "surface",
+          "small_item"
+        ]
+      },
+      "fixed": {
+        "type": "boolean",
+        "description": "true for walls, floor, ceiling, and permanently mounted elements; false for movable objects."
+      },
+      "inroom": {
+  "type": "boolean",
+  "description": "true if this object physically belongs to the primary room this panorama was captured from. false if it is visible through a door, window, or archway but belongs to another space."
+},
+
+      "confidence": {
+        "type": "string",
+        "enum": ["high", "medium", "low"]
+      },
+      "visibility": {
+        "type": "string",
+        "enum": [
+          "fully_visible",
+          "partially_occluded",
+          "low_contrast",
+          "barely_visible"
+        ],
+        "description": "fully_visible = clear boundary and good contrast; partially_occluded = part hidden behind another object; low_contrast = color/material closely matches background; barely_visible = very small or faint."
+      },
+      "panoramic_region": {
+        "type": "string",
+        "enum": [
+          "front",
+          "back",
+          "left",
+          "right",
+          "ceiling",
+          "floor",
+          "front-left",
+          "front-right",
+          "back-left",
+          "back-right"
+        ]
+      },
+      "is_anchor": {
+        "type": "boolean",
+        "description": "true for exactly ONE dominant/geometrically central object per scene (usually the main desk/table/sofa). All others must be false. If no clear furniture anchor exists, default to the room floor object."
+      },
+      "is_composite": {
+        "type": "boolean",
+        "description": "true when multiple attached sub-parts must be covered by a single mask (e.g. cabinet body + doors + handles + visible interior)."
+      },
+      "composite_parts": {
+        "type": "array",
+        "items": { "type": "string" },
+        "description": "Semantic sub-parts that must be in the same mask. Example: ['cabinet_body','left_glass_door','right_glass_door','door_frames','door_handles']. Empty array if is_composite = false."
+      },
+      "nearest_visual_anchors": {
+        "type": "array",
+        "items": { "type": "string" },
+        "description": "1-2 names of the nearest visually distinct objects that spatially bracket this object. Used as spatial fallback context for retry segmentation. Empty array only for room-level architecture (floor, walls, ceiling)."
+      },
+      "constraints": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["type", "value", "strength"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "Positional Category",
+                "Distance",
+                "Topological Relation",
+                "Orientation",
+                "Support Relation"
+              ]
+            },
+            "value": {
+              "type": "string",
+              "description": "Must match exactly one of the allowed values listed for the corresponding constraint category in the user prompt. No new values may be invented."
+            },
+            "reference": {
+              "type": "string",
+              "description": "Name of the primary related object. Empty string only when the relation does not require a reference (e.g. some Positional Category constraints)."
+            },
+            "reference_2": {
+              "type": "string",
+              "description": "Optional second reference object. Used only for 'between' relations in the Topological Relation category."
+            },
+            "strength": {
+              "type": "string",
+              "enum": ["hard", "soft"],
+              "description": "hard = essential for layout realism and localization; soft = preferred but can be violated by the solver if necessary."
+            }
+          }
+        },
+        "description": "Holodeck-style spatial constraints between this object and others, expressed using the controlled vocabulary."
+      }
+    },
+    "additionalProperties": false
+  }
+}

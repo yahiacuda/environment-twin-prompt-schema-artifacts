@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use these prompt/schema artifacts, please cite this repository."
+title: "Environment-Twin V7 Prompt and V6 Scene-Graph Schema Artifacts"
+type: dataset
+authors:
+  - family-names: Boray
+    given-names: Yahia
+year: 2026
+repository-code: "https://github.com/yahiacuda/environment-twin-prompt-schema-artifacts"
+license: "CC-BY-4.0"
+keywords:
+  - digital twin
+  - 360-degree panorama
+  - scene graph
+  - vision-language model
+  - prompt engineering
+abstract: "Prompt and schema artifacts for generating structured environment-twin scene graphs from single indoor 360-degree panoramas."
